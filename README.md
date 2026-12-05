@@ -31,7 +31,7 @@ Opening `index.html` directly via `file://` won't work — ES modules require an
 
 ## Adding sprites
 
-The game ships with colored-rectangle placeholders so it runs from day one. Drop real PNG sprites into `assets/sprites/` using the filenames listed in [`assets/sprites/README.md`](assets/sprites/README.md) and they'll replace the placeholders automatically.
+The world is drawn as procedural pixel art (terrain, buildings, villagers, the player), so it looks finished with zero image files. Drop PNG sprites into `assets/sprites/` using the filenames listed in [`assets/sprites/README.md`](assets/sprites/README.md) and they replace the generated art automatically.
 
 ## Editing content
 

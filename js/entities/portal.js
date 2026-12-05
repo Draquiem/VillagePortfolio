@@ -1,5 +1,7 @@
-import { loadImage, drawSpriteOrPlaceholder } from "../engine/assets.js";
+import { loadImage } from "../engine/assets.js";
 import { TILE } from "../world/tiles.js";
+import { blit, shadow, PX } from "../engine/pixel.js";
+import { buildingArt } from "../world/buildings.js";
 
 // Portals move the player between scenes.
 //   kind "building" — overworld structure. Stand on its door tile facing it and
@@ -7,9 +9,6 @@ import { TILE } from "../world/tiles.js";
 //   kind "door"     — interior exit mat. Walk onto it to leave (trigger "step").
 // `to` is a scene id, or "@back" to pop the return stack (used by exit doors).
 
-const PLACEHOLDER_COLORS = {
-  home: "#e53170", workshop: "#ff8906", library: "#7f5af0", post: "#2cb67d", garden: "#f25f4c",
-};
 const FACE_TO_INTERACT = { down: "up", up: "down", left: "right", right: "left" };
 
 export function createPortal(def) {
@@ -42,7 +41,7 @@ function createBuilding({ id, spriteKey, label, tx, ty, w = 3, h = 2, doorSide =
     label: `Enter ${label}`,
     isPlayerInZone(player) {
       return (
-        !player.moving &&
+        !player.midStep &&
         player.tileX === doorTile.tx &&
         player.tileY === doorTile.ty &&
         player.facing === requiredFacing
@@ -52,19 +51,26 @@ function createBuilding({ id, spriteKey, label, tx, ty, w = 3, h = 2, doorSide =
     render(ctx, camera) {
       const sx = Math.round(this.x - camera.x);
       const sy = Math.round(this.y - camera.y);
-      ctx.fillStyle = "rgba(0,0,0,0.25)";
-      ctx.fillRect(sx + 4, sy + this.h - 4, this.w, 6);
-      drawSpriteOrPlaceholder(ctx, sprite, sx, sy, this.w, this.h, label, PLACEHOLDER_COLORS[key] ?? "#b86b3a");
+      shadow(ctx, sx + this.w / 2 + 6, sy + this.h - 2, this.w / 2 + 6, 10, 0.18);
+      if (sprite) {
+        // a hand-drawn PNG always wins (see assets/sprites/README.md)
+        ctx.drawImage(sprite, sx, sy, this.w, this.h);
+      } else {
+        const art = buildingArt(key, w, h);
+        blit(ctx, art.sprite, sx, sy, art.ax, art.ay);
+      }
 
-      // hanging name sign
-      ctx.font = "bold 11px Courier New, monospace";
-      const labelW = ctx.measureText(label).width + 16;
-      ctx.fillStyle = "rgba(15,14,23,0.85)";
-      ctx.fillRect(sx + this.w / 2 - labelW / 2, sy + this.h + 2, labelW, 18);
-      ctx.fillStyle = "#ff8906";
+      // wooden name plate above the door
+      ctx.font = "bold 12px Courier New, monospace";
+      const plateW = Math.ceil(ctx.measureText(label).width) + 14;
+      const px = Math.round(sx + this.w / 2 - plateW / 2), py = sy + this.h - 30 * PX - 17;
+      ctx.fillStyle = "#3b2414"; ctx.fillRect(px - 2, py - 2, plateW + 4, 20);
+      ctx.fillStyle = "#b07a48"; ctx.fillRect(px, py, plateW, 16);
+      ctx.fillStyle = "#c99560"; ctx.fillRect(px, py, plateW, 2);
+      ctx.fillStyle = "#fff6df";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(label, sx + this.w / 2, sy + this.h + 11);
+      ctx.fillText(label, sx + this.w / 2, py + 9);
     },
   };
   return portal;

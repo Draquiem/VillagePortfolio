@@ -29,20 +29,22 @@ Two cheap checks worth running after editing the world (Node only, no browser): 
 
 **Coordinate system**: world coordinates in pixels. Each scene's map is a tile grid (**64-px tiles**, modeled on the Nintendo DS Pokémon games), authored in `js/content/scenes.js` as character art and parsed by `js/world/map.js` (`parseMap`). Tiles are encoded **one base-36 character per tile** (`0-9` then `a,b,c…`) so we can address >10 tile types; see the legend in `scenes.js` and the enum in `js/world/tiles.js`. The camera (`js/engine/camera.js`) clamps to map bounds and rounds to integer px; when a map is smaller than the viewport (interiors) it **centers** that axis instead of clamping. The canvas is `1024×576` (16×9 tiles visible).
 
-**Game loop**: `js/engine/loop.js` runs a fixed-timestep update (60 Hz) with variable render. `main.js` provides `update(dt)` and `render()` callbacks.
+**Game loop**: `js/engine/loop.js` runs one `update(dt)` per displayed frame (split into sub-steps of at most 1/30 s on slow frames), then `render()`, so motion follows the monitor's refresh rate. The player carries leftover time from one tile into the next, so held walking is a continuous glide.
 
 **Input**: `js/engine/input.js` normalizes keys into semantic actions (`up`/`down`/`left`/`right`/`interact`/`cancel`). Use `input.dir()` for grid movement (the most-recently-pressed held direction, 4-dir, or `null`) and `input.consumePressed("interact")` for one-shot events. Both WASD and arrows map to the same actions.
 
-**Asset loading with placeholder fallback**: `js/engine/assets.js` is the *important* file. `loadImage(path)` returns `null` instead of throwing when a file is missing, and `drawSpriteOrPlaceholder(ctx, image, ...)` draws a colored labeled rectangle if `image` is `null`. This is why the game runs day-one with zero PNGs — King is drawing custom art later, and the fallback means visual progress isn't blocked by missing assets. **Preserve this contract** when adding new sprite-loading entities.
+**Asset loading with procedural fallback**: `js/engine/assets.js` — `loadImage(path)` returns `null` instead of throwing when a file is missing. Buildings and the player check for a PNG first and, when there isn't one, draw **procedural pixel art** (`js/world/buildings.js`, `js/entities/people.js`) instead of a placeholder; `drawSpriteOrPlaceholder` remains for anything without a procedural look. A PNG in `assets/sprites/` always wins. **Preserve this contract**: never throw on a missing PNG.
 
-**Movement (grid-locked, Gen-IV Pokémon style)**: `js/entities/player.js` snaps to the tile grid and glides exactly one tile per step (`STEP_DURATION`). Tapping a direction turns in place (a `TURN_DELAY` window distinguishes a tap from a hold); holding walks continuously. No diagonals. The player tracks logical `tileX/tileY` plus an interpolated pixel `x/y` (top-left of the cell) used by the camera and the feet-y depth sort; `w/h` are one tile.
+**Pixel-art rendering**: everything procedural is painted in *art pixels* (`ART` = 32 per tile, so 1 art px = 2 screen px) into small offscreen canvases and drawn scaled with smoothing off (`js/engine/pixel.js`: `bake` snaps alpha and traces a 1-px outline; `blit`, `shadow`, `hash` noise, `paintCanopy`). `js/world/terrain.js` pre-renders each scene's ground once on load — every tile painted from its type *and its neighbors* (grassy path edges, shorelines, plaza curbs, joined fences, a continuous tree line) — into 3 animation frames (water, flowers, tall grass).
 
-**Collision (tile-based, per scene)**: `js/world/grid.js` is a factory — `createGrid(tiles, w, h)` builds one boolean `solid` grid per scene, seeded from the map (tiles in `SOLID_TILES`: water, walls, hedges; bridges stay walkable). `buildScene` then stamps building footprints (`markSolidRect`), object bases, and NPC tiles (`markSolid`) into it. The player calls `scene.isWalkable(tx, ty)` before each step and **bumps** (stays put, keeps facing) when blocked or at the map edge. There is no global collision singleton.
+**Movement** (`js/entities/player.js`, switch with `MOVEMENT`): **`"free"` (default)** — smooth 8-direction movement at `SPEED` px/s, diagonals normalized, instant turning (facing = most recently pressed direction). A small feet hitbox (`HIT`) collides with solid tiles, slides along walls, and nudges the player around corners when slightly misaligned with a gap. **`"grid"`** — Gen-IV Pokémon style: snap to the grid, glide one tile per step (`STEP_DURATION`), tap to turn in place (`TURN_DELAY`), no diagonals. Both expose `tileX/tileY` (the tile under the feet), `facing`, and `midStep` (true only between grid tiles); doors, objects, NPCs and exit mats use only those. `x/y` is the top-left of the player's TILE×TILE cell, used by the camera and the feet-y depth sort.
+
+**Collision (tile-based, per scene)**: `js/world/grid.js` is a factory — `createGrid(tiles, w, h)` builds one boolean `solid` grid per scene, seeded from the map (tiles in `SOLID_TILES`: water, walls, hedges; bridges stay walkable). `buildScene` then stamps building footprints (`markSolidRect`), object bases, and NPC tiles (`markSolid`) into it. The player checks `scene.isWalkable(tx, ty)` for every tile its hitbox (free) or next step (grid) would touch, and stops when blocked or at the map edge. There is no global collision singleton.
 
 **Entities & interaction**: three entity types live in `js/entities/`, all sharing the `facingTile` adjacency check in `interact.js`:
 - `portal.js` — `kind:"building"` (overworld) warps into an interior when you stand on its door tile facing it and press E; `kind:"door"` (interior EXIT mat) warps back via `trigger:"step"` when walked onto. `to:"@back"` pops the return stack.
-- `object.js` — furniture/decor drawn from a vector-art `DEFS` registry (authored in 32-unit space, scaled to `TILE`). One-tile solid base; art may extend upward (walk behind it). Give an object `content` to make it readable on E; otherwise it's pure decoration.
-- `npc.js` — villagers with an idle bob, interactable from any side; they turn to face you and open their dialogue. These are the real-life easter eggs.
+- `object.js` — furniture/decor from a `DEFS` registry (authored in 32-unit space, baked once per look into outlined pixel sprites; optional `frames`, `variants`, `light`). One-tile solid base; art may extend upward (walk behind it). Give an object `content` to make it readable on E; otherwise it's pure decoration.
+- `npc.js` — pixel villagers (`people.js`) with an idle bob, interactable from any side; they turn to face you and open their dialogue. These are the real-life easter eggs.
 
 `main.js` finds the interactable in front via `scene.interactableInFront(player)` and calls `entity.activate({ world, dialogue, player })` — portals trigger a scene change, objects/NPCs open the dialogue.
 
@@ -64,7 +66,8 @@ Everything about the world lives in `js/content/scenes.js`.
 | Add a new building + interior | `js/content/scenes.js` — add a `kind:"building"` portal to `village.portals` with `to:"<newId>"`, then add a `<newId>` scene (copy `woodRoom`/`tileRoom`, give it an `EXIT_DOOR`) |
 | Reshape a map | `js/content/scenes.js` — edit the scene's `map` strings (one base-36 char per tile; keep rows equal length) |
 | Add a furniture/decor shape | `js/entities/object.js` — add a `DEFS` entry (32-unit vector art) |
-| Add a new tile type | `js/world/tiles.js` — add to enum `T`, `COLORS`, `drawTile`, and `SOLID_TILES` if it should block movement |
+| Add a new tile type | `js/world/tiles.js` — add to enum `T` (and `SOLID_TILES` if it blocks movement); paint it in `js/world/terrain.js` (`paintBase`, plus `paintOver` if it spills onto neighbors) |
+| Change a building's look | `js/world/buildings.js` — `THEMES` (colors, chimney, brick, columns…); the Garden is `greenhouse()` |
 | Change theme colors | CSS variables at the top of `css/style.css` |
 | Edit the plain-résumé view | `index.html` — the `<section id="resume">` block |
 
@@ -73,6 +76,7 @@ Note: `scripts/map_to_png.py` / `png_to_map.py` predate the base-36 / multi-tile
 ## Constraints worth remembering
 
 - **No frameworks.** If a problem feels like it needs React/Vue/etc., it doesn't — the surface area is small enough that vanilla DOM + canvas wins.
-- **Sprites are optional, always.** Any code that loads images must use `loadImage` + `drawSpriteOrPlaceholder`. Never throw when a PNG is missing.
+- **Sprites are optional, always.** Any code that loads images must use `loadImage` and fall back (procedural art or `drawSpriteOrPlaceholder`) when it returns `null`. Never throw when a PNG is missing.
+- **Original art only.** The style is inspired by DS-era top-down RPGs, but tiles, buildings, people and maps are our own — don't copy any game's tilesets, sprites or towns.
 - **Keyboard-first.** The village is unplayable on mobile/touch by design — mobile users get the résumé view automatically (eventually via a viewport-width check; for now via the corner link).
 - **Content lives in data, not markup.** The whole world — maps, objects, NPCs, and their copy — is in `js/content/scenes.js`, not in HTML or engine modules. Keep it that way so editing the world doesn't require touching engine code.

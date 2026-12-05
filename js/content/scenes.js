@@ -11,7 +11,7 @@
 //
 // Tile legend (base-36): 0 grass · 1 grass_dark · 2 path · 3 water · 4 flower
 //   5 sand · 6 stone · 7 bridge · 8 floor_wood · 9 floor_tile · a rug
-//   b wall · c wall_dark · d hedge · e dirt
+//   b wall · c wall_dark · d hedge · e dirt · f tall_grass · g fence · h trees
 //
 // ─────────────────────────────────────────────────────────────────────────
 // CONTENT TODO (King): the five marquee assets below carry your real bio. Every
@@ -124,26 +124,26 @@ export const SCENES = {
     bg: "#3d7d2c",
     spawns: { default: { tx: 13, ty: 11, facing: "up" } },
     map: [
-      "dddddddddddddddddddddddddddddd", //  0
-      "d0000000000000000000000000000d", //  1
-      "d0000000000000000000000000000d", //  2
-      "d0000000000000000000000000000d", //  3  Home(4-6) · Workshop(23-25)
-      "d0000000000000000000000000000d", //  4
-      "d0000200000000220000000020000d", //  5  door tiles + center
-      "d0000222222222222222222220000d", //  6  front walkway (Home/Workshop)
-      "d0000000200000220000020000000d", //  7
-      "d0000000200000000000020000000d", //  8  Garden(13-16)
-      "d0000000200666666660020000000d", //  9  plaza
-      "d0000000200666666660020000000d", // 10  Garden door (15,10)
-      "d0000222222666666662222220000d", // 11  plaza approaches
-      "d0000000200666666660020000000d", // 12
-      "d0000000200000220000020000000d", // 13  Library(4-6) · Post(23-25)
-      "d0000000200000220000020000000d", // 14
-      "d0000222222222222222222220000d", // 15  front walkway (Library/Post)
-      "d0333330000000220000000044400d", // 16  pond + flower bed
-      "d0333330000000220000000000000d", // 17
-      "d0333330000000000000000000000d", // 18
-      "dddddddddddddddddddddddddddddd", // 19
+      "hhhhhhhhhhhhhh22hhhhhhhhhhhhhh", //  0
+      "hhh00000ffff002200ffff00000hhh", //  1
+      "hh000000ffff002200ffff000000hh", //  2
+      "h0000000000000220000000000000h", //  3  Home(4-6) · Workshop(23-25)
+      "h0000000000000220000000000000h", //  4
+      "hggg020ggg0000220000ggg020gggh", //  5  door tiles + center
+      "h0000222222222222222222220000h", //  6  front walkway (Home/Workshop)
+      "h0000000200000220000020000000h", //  7
+      "h0000000200000000000020000000h", //  8  Garden(13-16)
+      "hfff0000200666666660020000000h", //  9  plaza
+      "hfff0000200666666660020000000h", // 10  Garden door (15,10)
+      "h0000222222666666662222220000h", // 11  plaza approaches
+      "h0000000200666666660020000000h", // 12
+      "h0000000200000220000020000000h", // 13  Library(4-6) · Post(23-25)
+      "h0000000200000220000020000000h", // 14
+      "hggg0222222222222222222220gggh", // 15  front walkway (Library/Post)
+      "h0333330000000220fffff0444440h", // 16  pond + flower bed
+      "hh333330000000220fffff0444440h", // 17
+      "hh333330000000220fffff00000hhh", // 18
+      "hhhhhhhhhhhhhh22hhhhhhhhhhhhhh", // 19
     ],
     portals: [
       { kind: "building", id: "home",     spriteKey: "home",     label: "Home",        tx: 4,  ty: 3,  w: 3, h: 2, to: "home" },
@@ -166,7 +166,7 @@ export const SCENES = {
       // plaza lamps + benches
       { type: "lamp", tx: 11, ty: 9 }, { type: "lamp", tx: 18, ty: 9 },
       { type: "lamp", tx: 11, ty: 12 }, { type: "lamp", tx: 18, ty: 12 },
-      { type: "bench", tx: 13, ty: 9 }, { type: "bench", tx: 16, ty: 9 },
+      { type: "bench", tx: 13, ty: 12 }, { type: "bench", tx: 16, ty: 12 },
       // flowerpots by the doors
       { type: "flowerpot", tx: 4, ty: 5 }, { type: "flowerpot", tx: 25, ty: 5 },
       { type: "flowerpot", tx: 4, ty: 15 }, { type: "flowerpot", tx: 25, ty: 15 },

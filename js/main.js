@@ -37,8 +37,8 @@ function update(dt) {
   const scene = world.scene;
   player.update(dt, input, scene);
 
-  // Interior exit mats (and any step-triggered portal) fire on arrival.
-  if (!player.moving) {
+  // Interior exit mats (and any step-triggered portal) fire once the player's feet are on them.
+  if (!player.midStep) {
     const sp = scene.stepPortalAt(player.tileX, player.tileY);
     if (sp) {
       Prompt.hide();

@@ -1,6 +1,6 @@
 import { parseMap } from "./map.js";
 import { createGrid } from "./grid.js";
-import { TILE, drawTile } from "./tiles.js";
+import { createTerrain } from "./terrain.js";
 import { createObject } from "../entities/object.js";
 import { createNpc } from "../entities/npc.js";
 import { createPortal } from "../entities/portal.js";
@@ -12,6 +12,7 @@ import * as Banner from "../ui/banner.js";
 export function buildScene(def) {
   const map = parseMap(def.map);
   const grid = createGrid(map.tiles, map.w, map.h);
+  const terrain = createTerrain(map); // pixel-art ground, pre-rendered once per load
 
   const objects = (def.objects || []).map(createObject);
   const npcs = (def.npcs || []).map(createNpc);
@@ -48,15 +49,7 @@ export function buildScene(def) {
       ctx.fillStyle = this.bg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const startX = Math.max(0, Math.floor(camera.x / TILE));
-      const endX = Math.min(map.w, Math.ceil((camera.x + canvas.width) / TILE));
-      const startY = Math.max(0, Math.floor(camera.y / TILE));
-      const endY = Math.min(map.h, Math.ceil((camera.y + canvas.height) / TILE));
-      for (let ty = startY; ty < endY; ty++) {
-        for (let tx = startX; tx < endX; tx++) {
-          drawTile(ctx, map.tiles[ty][tx], tx * TILE - camera.x, ty * TILE - camera.y);
-        }
-      }
+      terrain.draw(ctx, camera, performance.now() / 1000);
 
       // depth-sort all standing entities (incl. the player) by feet-y
       const ents = [...portals, ...objects, ...npcs, player].sort((a, b) => (a.y + a.h) - (b.y + b.h));
